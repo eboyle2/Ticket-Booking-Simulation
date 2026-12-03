@@ -255,6 +255,12 @@ public class TicketBookingSimulation {
 
                     // Added this here in place of the comment "ENTER RESTRICTION CODE WHEN numberOfSeats IS GREATER THAN NUMBER OF AVAILABLE SEATS"
                     int availableSeats = CheckAvailableSeats(cinemaSeatName, movieChoice, scheduleChoice, false);
+
+                    if (availableSeats == 0) { // Returns to main menu if the Seats of the show is fully occupied
+                        System.out.println("[Notice]: This showtime is fully booked.");
+                        break; // back to the main menu
+                    }
+
                     while (numberOfSeats < 1 || numberOfSeats > availableSeats) {
                         System.out.println("[Notice]: Only " + availableSeats + " seat(s) left.");
                         System.out.print("Enter number of seats to reserve: ");
@@ -281,39 +287,13 @@ public class TicketBookingSimulation {
                         cinemaSeatName[movieChoice][scheduleChoice][seatNumber - 1] = reservationName;
                         bookedSeats[seatsReserved] = seatNumber;
                     }
-                    GetPrice(movieChoice, scheduleChoice, reservationName, numberOfSeats, bookedSeats);
-                    break;
-                case 2:
-                    movieChoice = ChooseMovie();
-                    scheduleChoice = ScheduleMovie(movieChoice);
-
-                    System.out.print("Enter reservation name to cancel: ");
-                    String cancelName = kbd.nextLine();
-
-                    int cancelledSeats = 0;
-                    int[] schedulePrice = {450, 450, 950, 1500};
-
-                    for (int i = 0; i < 10; i++) {
-                        if (cinemaSeats[movieChoice][scheduleChoice][i] != 0 &&
-                                cinemaSeatName[movieChoice][scheduleChoice][i]
-                                        .equalsIgnoreCase(cancelName)) {
-
-                            cinemaSeats[movieChoice][scheduleChoice][i] = 0;
-                            cinemaSeatName[movieChoice][scheduleChoice][i] = "VACANT";
-
-                            cancelledSeats++;
+                    boolean paid = GetPrice(movieChoice, scheduleChoice, reservationName, numberOfSeats, bookedSeats);
+                    if (!paid) {
+                        for (int seat : bookedSeats) {
+                            cinemaSeats[movieChoice][scheduleChoice][seat - 1] = 0;
+                            cinemaSeatName[movieChoice][scheduleChoice][seat - 1] = "VACANT";
                         }
-                    }
-
-                    if (cancelledSeats > 0) {
-                        int totalCost = cancelledSeats * schedulePrice[scheduleChoice];
-                        double refund = totalCost * 0.70;
-
-                        System.out.println("Reservation cancelled for " + cancelName + ".");
-                        System.out.println("Number of seats cancelled: " + cancelledSeats);
-                        System.out.println("Refund Amount: ₱" + refund);
-                    } else {
-                        System.out.println("No reservation found under that name.");
+                        System.out.println("Booking cancelled. Seats released.");
                     }
                     break;
                 case 3:
@@ -394,7 +374,13 @@ public class TicketBookingSimulation {
         return scheduleChoice - 1;
     } // end of ScheduleMovie method
 
-    public static void GetPrice(int movieChoice, int scheduleChoice, String reservationName, int seatsReserved, int[] bookedSeats) {
+    /*
+    - Changed the return type from void to boolean to account for cancels (could add another method for it but ts one's simpler)
+    - Added failsafe for the loop when:
+        1. insufficient money
+        2. cancelled
+     */
+    public static boolean GetPrice(int movieChoice, int scheduleChoice, String reservationName, int seatsReserved, int[] bookedSeats) {
         Scanner kbd = new Scanner(System.in);
         int[] schedulePrice = {450, 450, 950, 1500};
         String[] movieName = {"Action Blast", "Comedy Hour", "Drama Nights", "Sci-Fi Saga"};
@@ -402,19 +388,27 @@ public class TicketBookingSimulation {
         System.out.println("Total cost: ₱" + (schedulePrice[scheduleChoice] * seatsReserved));
         System.out.print("Enter payment amount: ");
         int cashTendered = Integer.parseInt(kbd.nextLine());
+        int totalCost = schedulePrice[scheduleChoice] * seatsReserved;
 
-        while (cashTendered < (schedulePrice[scheduleChoice] * seatsReserved)) { // Code for when the cash is not enough
+        while (cashTendered < totalCost) { // Code for when the cash is not enough (added failsafe)
             System.out.println("[Notice]: The amount of cash tendered is not enough");
-            System.out.println("Would you like to make a different transaction or will you offer a new amount?");
-            System.out.println("[1] Enter new transaction (Return to menu)");
-            System.out.println("[2] Enter new amount");
+            System.out.println("What would you like to do?");
+            System.out.println("[1] Offer new payment");
+            System.out.println("[2] Cancel payment");
+            System.out.print("Select an option: ");
             int choice = Integer.parseInt(kbd.nextLine());
             while (choice < 1 || choice > 2) { // Choice restriction
                 System.out.println("[Warning]: Please choose from the given choices.");
-                System.out.println("[1] Enter new transaction (Return to menu)");
-                System.out.println("[2] Enter new amount");
+                System.out.print("Select an option: ");
                 choice = Integer.parseInt(kbd.nextLine());
             } // Choice restriction
+
+            if (choice == 1) {
+                System.out.print("Enter new payment amount: ");
+                cashTendered = Integer.parseInt(kbd.nextLine()); // loop checks the new amount
+            } else {
+                return false; // option 2: cancel payment
+            }
         }
 
         System.out.println("Payment Successful! ");
@@ -430,5 +424,6 @@ public class TicketBookingSimulation {
             }
         }
         System.out.println();
+        return true;
     } // end of GetPrice method
 } // end of TicketBookingSimulation method
