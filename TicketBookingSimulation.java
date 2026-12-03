@@ -283,6 +283,39 @@ public class TicketBookingSimulation {
                     }
                     GetPrice(movieChoice, scheduleChoice, reservationName, numberOfSeats, bookedSeats);
                     break;
+                case 2:
+                    movieChoice = ChooseMovie();
+                    scheduleChoice = ScheduleMovie(movieChoice);
+
+                    System.out.print("Enter reservation name to cancel: ");
+                    String cancelName = kbd.nextLine();
+
+                    int cancelledSeats = 0;
+                    int[] schedulePrice = {450, 450, 950, 1500};
+
+                    for (int i = 0; i < 10; i++) {
+                        if (cinemaSeats[movieChoice][scheduleChoice][i] != 0 &&
+                                cinemaSeatName[movieChoice][scheduleChoice][i]
+                                        .equalsIgnoreCase(cancelName)) {
+
+                            cinemaSeats[movieChoice][scheduleChoice][i] = 0;
+                            cinemaSeatName[movieChoice][scheduleChoice][i] = "VACANT";
+
+                            cancelledSeats++;
+                        }
+                    }
+
+                    if (cancelledSeats > 0) {
+                        int totalCost = cancelledSeats * schedulePrice[scheduleChoice];
+                        double refund = totalCost * 0.70;
+
+                        System.out.println("Reservation cancelled for " + cancelName + ".");
+                        System.out.println("Number of seats cancelled: " + cancelledSeats);
+                        System.out.println("Refund Amount: ₱" + refund);
+                    } else {
+                        System.out.println("No reservation found under that name.");
+                    }
+                    break;
                 case 3:
                     movieChoice = ChooseMovie();
                     scheduleChoice = ScheduleMovie(movieChoice);
